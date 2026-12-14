@@ -13,7 +13,7 @@
 ![DB](https://img.shields.io/badge/DB-SQLite-003B57?logo=sqlite&logoColor=white)
 ![Cost](https://img.shields.io/badge/Running%20cost-%240-brightgreen)
 
-*Built as a one-day portfolio project, with fictional manuals and simulated incidents only. No real banking systems or ATM hardware are involved.*
+*Built with fictional manuals and simulated incidents only. No real banking systems or ATM hardware are involved.*
 
 </div>
 
