@@ -1,0 +1,21 @@
+{
+  "n_answerable": 40,
+  "n_out_of_scope": 6,
+  "retrieval_hit_at_1": 1.0,
+  "retrieval_recall_at_3": 1.0,
+  "retrieval_precision_at_3": 0.333,
+  "unsupported_answer_rate": 0.167,
+  "over_refusal_rate": 0.0,
+  "avg_retrieval_latency_ms": 0.6,
+  "p95_retrieval_latency_ms": 0.81,
+  "classifier_accuracy": 0.96,
+  "classifier_test_size": 25,
+  "retrieval_misses": [],
+  "classifier_errors": [
+    {
+      "text": "machine cannot connect to the bank server",
+      "expected": "network_connectivity",
+      "got": "card_reader"
+    }
+  ]
+}

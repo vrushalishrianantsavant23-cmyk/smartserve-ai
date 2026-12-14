@@ -1,0 +1,16 @@
+{
+  "name": "smartserve-ticket-service",
+  "version": "1.0.0",
+  "description": "Ticket management REST API + gateway for SmartServe AI",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
