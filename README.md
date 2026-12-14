@@ -6,16 +6,13 @@
 
 **RAG with cited sources · NLP incident classifier · Human-approved ticketing · Microservice architecture**
 
-![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Node](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![React](https://img.shields.io/badge/React-Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![ML](https://img.shields.io/badge/NLP-scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
-![DB](https://img.shields.io/badge/DB-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![OpenAPI](https://img.shields.io/badge/OpenAPI-Copilot%20Studio%20ready-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
+![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white)
+![Node](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
+![ML](https://img.shields.io/badge/NLP-scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
+![DB](https://img.shields.io/badge/DB-SQLite-003B57?logo=sqlite&logoColor=white)
 
 *Uses fictional manuals and simulated incidents only. No real banking systems or ATM hardware are involved.*
-
-[Problem](#-the-problem) · [Solution](#-the-solution) · [Architecture](#-architecture) · [Features](#-features-that-go-beyond-a-chatbot) · [Evaluation](#-evaluation-results) · [Quick start](#-quick-start) · [API](#-api-reference) · [Copilot Studio](#-microsoft-copilot-studio-agent-low-code-layer)
 
 </div>
 
@@ -71,7 +68,7 @@ flowchart LR
     P --> C[NLP classifier<br/>TF-IDF + Logistic Regression]
     P --> R[RAG retriever<br/>TF-IDF over manual sections]
     R --> K[(Fictional manuals<br/>5 documents · 20 sections)]
-    P -.optional.-> L[LLM: Gemini API]
+    P -.optional.-> L[LLM: Gemini free tier]
 ```
 
 **Why two services?** The AI work (Python) and the business workflow (Node) scale, deploy and fail independently. This is the same split a real support platform would use, and it is what lets a low-code agent (Copilot Studio) call a clean REST surface.
@@ -85,44 +82,20 @@ flowchart LR
 | AI service | **Python + FastAPI + scikit-learn** | Incident classification, retrieval, grounded answers, fallback |
 | Persistence | **SQLite** | Tickets and an audit trail of every status change |
 | Low-code | **Microsoft Copilot Studio** | Agent calling the ticket API via an OpenAPI custom connector |
-| LLM *(optional)* | **Google Gemini API** | Fluent answers constrained to retrieved context |
-
-### Ticket lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> PendingReview: ticket created
-    PendingReview --> Approved: engineer approves
-    PendingReview --> Rejected: engineer rejects
-    Approved --> InProgress
-    Approved --> Resolved
-    InProgress --> Resolved
-    Resolved --> [*]
-    Rejected --> [*]
-```
-
-Illegal jumps return `400`; approving a non-pending ticket returns `409`. Every change is stored in a `ticket_events` table.
+| LLM *(optional)* | **Google Gemini free tier** | Fluent answers constrained to retrieved context |
 
 ---
 
-## ✨ Features that go beyond "a chatbot"
+## ✨ Key features
 
 - **📄 Source-grounded answers.** Every answer lists the manual and section it came from, with a match score.
 - **🛑 Confidence threshold and safe fallback.** Below the retrieval threshold the system says *"I couldn't find reliable information"* instead of inventing something.
 - **🧑‍⚖️ Human-in-the-loop.** AI creates tickets as *Pending review*. Only an engineer can approve. The API enforces a state machine, so a ticket **cannot skip approval** (covered by tests).
 - **🎫 Ticket automation.** Auto-generated ID, category, description, priority, status and the relevant documentation, plus a full audit trail.
 - **🚦 Hybrid priority engine.** ML category + keyword escalation (e.g. *skimming device* → **Critical**, *fewer notes than receipt* → **Critical**).
-- **🧪 Measured, not claimed.** A reproducible evaluation harness with results below.
-- **🔌 LLM optional.** Works fully offline with extractive answers. Add a Gemini API key and it generates fluent answers **restricted to retrieved context** (and replies `INSUFFICIENT_CONTEXT` if the context doesn't cover it).
+- **🧪 Reproducible evaluation.** A single-command evaluation harness with results below.
+- **🔌 LLM optional.** Works fully offline with extractive answers. Add a free Gemini key and it generates fluent answers **restricted to retrieved context** (and replies `INSUFFICIENT_CONTEXT` if the context doesn't cover it).
 - **🛡️ Engineering hygiene.** Input validation, structured JSON logging, error handling, keys via environment variables, automated API tests, OpenAPI spec.
-
-### 🚦 Priority rules
-
-| Rule | Priority |
-|---|---|
-| Text contains `skimming`, `fewer notes`, `debited`, `suspicious`, `security` | 🔴 Critical |
-| Text contains `jam`, `all atms`, `vpn`, `certificate`, `stuck`, `swallowed`, `captured`, `update failed` | 🟠 High |
-| Otherwise | Category default (cash and network: High; others: Medium) |
 
 ---
 
@@ -143,7 +116,7 @@ Run it yourself: `cd ai-service && python evaluate.py`
 ### 🔍 Reading the numbers
 
 - **Test set size and authorship.** The 40 questions were written by the same author as the manuals, so 100% Hit@1 is likely optimistic. Independently written questions would give a fairer estimate.
-- **The 1 unsupported answer.** *"What is the best programming language for games?"* matched *"Display Shows Wrong Language…"* purely on the word **"language"**. This is the classic weakness of **lexical (TF-IDF) retrieval**: it matches words, not meaning. It is the main motivation for the roadmap item *"semantic embeddings"*.
+- **The 1 unsupported answer.** *"What is the best programming language for games?"* matched the section *"Display Shows Wrong Language…"* purely on the word **"language"**. This is the classic weakness of **lexical (TF-IDF) retrieval**: it matches words, not meaning, and it motivates the roadmap item *"semantic embeddings"*.
 - **Confidence threshold (0.12).** The weakest correct match scored 0.126. The threshold was fixed before evaluation and not tuned on the test set.
 - **The classifier miss** (*"machine cannot connect to the bank server"* → card reader) comes from limited, template-generated training data.
 - **Precision@3 is capped at 33.3%** here, since each question has exactly one correct section. Hit@1 and Recall@3 are the meaningful numbers.
@@ -203,26 +176,9 @@ cd ticket-service && npm test            # API tests (validation, approval gate,
 cd ai-service && python evaluate.py      # retrieval + classifier evaluation
 ```
 
-<details>
-<summary><b>⚙️ Configuration reference</b></summary>
-
-| Variable | Service | Default | Purpose |
-|---|---|---|---|
-| `GEMINI_API_KEY` | ai-service | unset | Enables LLM answer generation |
-| `GEMINI_MODEL` | ai-service | `gemini-2.0-flash` | Model used for generation |
-| `MIN_RETRIEVAL_SCORE` | ai-service | `0.12` | Confidence threshold for fallback |
-| `AI_SERVICE_URL` | ticket-service | `http://localhost:8000` | Location of the AI service |
-| `DB_PATH` | ticket-service | `./tickets.db` | SQLite file (`:memory:` for tests) |
-| `PORT` | ticket-service | `3001` | HTTP port |
-| `VITE_API_URL` | frontend | empty | API base URL for production builds |
-
-</details>
-
 ---
 
-## 🔌 API reference
-
-### Node ticket service (port 3001)
+## 🔌 API reference (Node ticket service, port 3001)
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -233,25 +189,18 @@ cd ai-service && python evaluate.py      # retrieval + classifier evaluation
 | `PATCH` | `/api/tickets/:id` | Update status, priority or assignee (state machine enforced) |
 | `POST` | `/api/tickets/:id/approve` | Human approval gate |
 | `GET` | `/api/stats` | Dashboard statistics |
-| `GET` | `/health` | Liveness check |
 
-### Python AI service (port 8000)
+**Python AI service (port 8000):** `POST /ask`, `POST /classify`, `GET /health` (interactive docs at `/docs`).
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/ask` | Full pipeline: classify, retrieve, answer (interactive docs at `/docs`) |
-| `POST` | `/classify` | Incident classification only |
-| `GET` | `/health` | Liveness, chunk count, LLM status |
-
-Errors share one JSON shape: `{ "error": string, "details"?: string[] }`. The gateway returns `502` when the AI service is unreachable.
+**Ticket lifecycle:** `Pending review → Approved → In progress → Resolved` (or `Pending review → Rejected`). Illegal jumps return `400`.
 
 ---
 
 ## 🤖 Microsoft Copilot Studio agent (low-code layer)
 
-The Node API ships with an **OpenAPI spec** (`ticket-service/openapi.yaml`) exposing `AskSupportAssistant`, `CreateTicket`, `GetTicket` and `ListTickets`, so a Copilot Studio agent can call it as a custom connector and use the **same** knowledge base and ticket workflow as the web app. The agent is a client of the platform, not a second duplicate chatbot.
+The Node API ships with an **OpenAPI spec** (`ticket-service/openapi.yaml`) so a Copilot Studio agent can call it as a custom connector, using the **same** knowledge base and ticket workflow as the web app. The agent is a client of the platform, not a second duplicate chatbot.
 
-👉 Step-by-step setup, agent instructions and test prompts: [`docs/COPILOT_STUDIO.md`](docs/COPILOT_STUDIO.md)
+👉 Step-by-step setup: [`docs/COPILOT_STUDIO.md`](docs/COPILOT_STUDIO.md)
 
 ---
 
@@ -260,8 +209,8 @@ The Node API ships with an **OpenAPI spec** (`ticket-service/openapi.yaml`) expo
 | Decision | Reasoning |
 |---|---|
 | **RAG instead of fine-tuning** | Manuals change often. RAG updates by editing a file, gives citations, and needs no training cost. |
-| **TF-IDF retrieval first** | No model download, instant, explainable, and works anywhere. The `Retriever` interface is small so embeddings can be swapped in. |
-| **Trained classifier instead of asking an LLM** | Fast, deterministic and measurable (96% on held-out phrasings). An LLM call per ticket would add cost and latency. |
+| **TF-IDF retrieval first** | Zero downloads, instant, explainable, and works anywhere. The `Retriever` interface is small so embeddings can be swapped in. |
+| **Trained classifier instead of asking an LLM** | Fast, free, deterministic and measurable (96% on held-out phrasings). An LLM call per ticket would add cost and latency. |
 | **Refuse below a confidence threshold** | In support, a confident wrong answer is worse than "I don't know". |
 | **Human approval on tickets** | AI recommends, a person decides. This matters for anything touching cash or security. |
 | **Section-level chunking** | Each manual section is a self-contained procedure, so chunks map cleanly to citations. |
@@ -269,14 +218,14 @@ The Node API ships with an **OpenAPI spec** (`ticket-service/openapi.yaml`) expo
 
 ---
 
-## ⚠️ Limitations
+## ⚠️ Limitations (known and documented)
 
 - Knowledge base is **5 fictional manuals / 20 sections**. It demonstrates the pipeline and does not cover real products.
-- Retrieval is **lexical**, so it can be fooled by shared words and does not understand synonyms it hasn't seen.
+- Retrieval is **lexical**, so it can be fooled by shared words (see the evaluation notes) and does not understand synonyms it hasn't seen.
 - Classifier trained on **synthetic template data**, not real incident logs.
 - No authentication or role-based access (the approver is a fixed placeholder). Not production-hardened.
 - LLM answers (if enabled) are constrained by prompt, but not independently fact-checked.
-- SQLite is fine for a single instance; a multi-instance deployment needs PostgreSQL or similar.
+- SQLite is fine for a demo, but a multi-instance deployment needs PostgreSQL or similar.
 
 ## 🗺️ Roadmap
 
@@ -309,10 +258,6 @@ smartserve-ai/
 ├── data/manuals/          # fictional ATM / terminal manuals (markdown)
 └── docs/COPILOT_STUDIO.md # low-code agent setup guide
 ```
-
-## 🔒 Responsible use
-
-All documents, incidents and tickets are **fictional**. The project never connects to real banking infrastructure or controls real ATM equipment. API keys are read from environment variables and are never committed.
 
 ---
 
